@@ -1,0 +1,300 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Medicine Inventory{% endblock %}
+
+{% block page_title %}Dashboard{% endblock %}
+{% block page_subtitle %}Overview of your medicine inventory system{% endblock %}
+
+{% block content %}
+<!-- Statistics Cards -->
+<div class="row mb-4">
+    <div class="col-lg-3 col-md-6 mb-3">
+        <div class="card stat-card h-100">
+            <div class="card-body">
+                <div class="stat-icon" style="background: linear-gradient(135deg, #3498db, #2980b9);">
+                    <i class="fas fa-pills"></i>
+                </div>
+                <h2 class="stat-number">{{ report.total_medicines }}</h2>
+                <p class="stat-label">Total Medicines</p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-3 col-md-6 mb-3">
+        <div class="card stat-card h-100">
+            <div class="card-body">
+                <div class="stat-icon" style="background: linear-gradient(135deg, #27ae60, #229954);">
+                    <i class="fas fa-dollar-sign"></i>
+                </div>
+                <h2 class="stat-number">{{ report.total_value | currency }}</h2>
+                <p class="stat-label">Total Inventory Value</p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-3 col-md-6 mb-3">
+        <div class="card stat-card h-100">
+            <div class="card-body">
+                <div class="stat-icon" style="background: linear-gradient(135deg, #f39c12, #d68910);">
+                    <i class="fas fa-exclamation-triangle"></i>
+                </div>
+                <h2 class="stat-number">{{ low_stock_count }}</h2>
+                <p class="stat-label">Low Stock Alerts</p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-3 col-md-6 mb-3">
+        <div class="card stat-card h-100">
+            <div class="card-body">
+                <div class="stat-icon" style="background: linear-gradient(135deg, #e74c3c, #c0392b);">
+                    <i class="fas fa-clock"></i>
+                </div>
+                <h2 class="stat-number">{{ expiring_soon_count }}</h2>
+                <p class="stat-label">Expiring Soon</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts Row -->
+<div class="row mb-4">
+    <div class="col-lg-6 mb-3">
+        <div class="card data-table h-100">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0"><i class="fas fa-chart-pie me-2"></i>Medicines by Category</h5>
+            </div>
+            <div class="card-body">
+                <div style="position: relative; height: 300px;">
+                    <canvas id="categoryChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-6 mb-3">
+        <div class="card data-table h-100">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0"><i class="fas fa-chart-doughnut me-2"></i>Stock Status Overview</h5>
+            </div>
+            <div class="card-body">
+                <div style="position: relative; height: 300px;">
+                    <canvas id="stockChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Stats Row -->
+<div class="row mb-4">
+    <div class="col-lg-12">
+        <div class="card data-table">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0"><i class="fas fa-info-circle me-2"></i>Inventory Summary</h5>
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-md-2 mb-3">
+                        <div class="p-3">
+                            <i class="fas fa-boxes fa-2x text-success mb-2"></i>
+                            <h4 class="text-success">{{ report.total_medicines - report.out_of_stock }}</h4>
+                            <small class="text-muted">In Stock</small>
+                        </div>
+                    </div>
+                    <div class="col-md-2 mb-3">
+                        <div class="p-3">
+                            <i class="fas fa-exclamation-triangle fa-2x text-warning mb-2"></i>
+                            <h4 class="text-warning">{{ report.low_stock }}</h4>
+                            <small class="text-muted">Low Stock</small>
+                        </div>
+                    </div>
+                    <div class="col-md-2 mb-3">
+                        <div class="p-3">
+                            <i class="fas fa-times-circle fa-2x text-danger mb-2"></i>
+                            <h4 class="text-danger">{{ report.out_of_stock }}</h4>
+                            <small class="text-muted">Out of Stock</small>
+                        </div>
+                    </div>
+                    <div class="col-md-2 mb-3">
+                        <div class="p-3">
+                            <i class="fas fa-calendar-times fa-2x text-danger mb-2"></i>
+                            <h4 class="text-danger">{{ expired_count }}</h4>
+                            <small class="text-muted">Expired</small>
+                        </div>
+                    </div>
+                    <div class="col-md-2 mb-3">
+                        <div class="p-3">
+                            <i class="fas fa-clock fa-2x text-warning mb-2"></i>
+                            <h4 class="text-warning">{{ expiring_soon_count }}</h4>
+                            <small class="text-muted">Expiring Soon</small>
+                        </div>
+                    </div>
+                    <div class="col-md-2 mb-3">
+                        <div class="p-3">
+                            <i class="fas fa-list fa-2x text-info mb-2"></i>
+                            <h4 class="text-info">{{ report.categories | length }}</h4>
+                            <small class="text-muted">Categories</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Actions -->
+<div class="row">
+    <div class="col-lg-12">
+        <div class="card data-table">
+            <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="fas fa-bolt me-2"></i>Quick Actions</h5>
+                <small>Frequently used operations</small>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-3 mb-3">
+                        <a href="{{ url_for('add_medicine') }}" class="btn btn-success w-100 py-3">
+                            <i class="fas fa-plus-circle fa-lg mb-2 d-block"></i>
+                            Add New Medicine
+                        </a>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <a href="{{ url_for('medicines_list') }}" class="btn btn-primary w-100 py-3">
+                            <i class="fas fa-list fa-lg mb-2 d-block"></i>
+                            View All Medicines
+                        </a>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <a href="{{ url_for('medicines_list') }}?search=" class="btn btn-info w-100 py-3">
+                            <i class="fas fa-search fa-lg mb-2 d-block"></i>
+                            Search Medicine
+                        </a>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <a href="{{ url_for('reports') }}" class="btn btn-warning w-100 py-3">
+                            <i class="fas fa-chart-bar fa-lg mb-2 d-block"></i>
+                            View Reports
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Fetch dashboard data
+    fetch('{{ url_for("dashboard_data") }}')
+        .then(response => {
+            if (!response.ok) {
+                throw new Error('Network response was not ok');
+            }
+            return response.json();
+        })
+        .then(data => {
+            console.log('Dashboard data:', data); // Debug log
+            
+            // Category Chart
+            const categoryCtx = document.getElementById('categoryChart').getContext('2d');
+            
+            // Check if we have category data
+            if (data.categories && data.categories.length > 0) {
+                new Chart(categoryCtx, {
+                    type: 'pie',
+                    data: {
+                        labels: data.categories.map(item => item.name),
+                        datasets: [{
+                            data: data.categories.map(item => item.value),
+                            backgroundColor: [
+                                '#3498db', '#e74c3c', '#f39c12', '#27ae60', 
+                                '#9b59b6', '#34495e', '#1abc9c', '#e67e22'
+                            ],
+                            borderWidth: 2,
+                            borderColor: '#fff'
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                position: 'bottom',
+                                labels: {
+                                    padding: 20,
+                                    usePointStyle: true
+                                }
+                            }
+                        }
+                    }
+                });
+            } else {
+                // Show "No data" message for categories
+                categoryCtx.font = "16px Arial";
+                categoryCtx.fillStyle = "#666";
+                categoryCtx.textAlign = "center";
+                categoryCtx.fillText("No medicines added yet", categoryCtx.canvas.width/2, categoryCtx.canvas.height/2);
+            }
+
+            // Stock Status Chart
+            const stockCtx = document.getElementById('stockChart').getContext('2d');
+            
+            // Check if we have stock data
+            if (data.stock_status && data.stock_status.length > 0) {
+                new Chart(stockCtx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: data.stock_status.map(item => item.name),
+                        datasets: [{
+                            data: data.stock_status.map(item => item.value),
+                            backgroundColor: ['#27ae60', '#f39c12', '#e74c3c'],
+                            borderWidth: 2,
+                            borderColor: '#fff'
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                position: 'bottom',
+                                labels: {
+                                    padding: 20,
+                                    usePointStyle: true
+                                }
+                            }
+                        },
+                        cutout: '60%'
+                    }
+                });
+            } else {
+                // Show "No data" message for stock status
+                stockCtx.font = "16px Arial";
+                stockCtx.fillStyle = "#666";
+                stockCtx.textAlign = "center";
+                stockCtx.fillText("No medicines added yet", stockCtx.canvas.width/2, stockCtx.canvas.height/2);
+            }
+        })
+        .catch(error => {
+            console.error('Error loading dashboard data:', error);
+            
+            // Show error message on both charts
+            const categoryCtx = document.getElementById('categoryChart').getContext('2d');
+            const stockCtx = document.getElementById('stockChart').getContext('2d');
+            
+            categoryCtx.font = "16px Arial";
+            categoryCtx.fillStyle = "#e74c3c";
+            categoryCtx.textAlign = "center";
+            categoryCtx.fillText("Error loading chart data", categoryCtx.canvas.width/2, categoryCtx.canvas.height/2);
+            
+            stockCtx.font = "16px Arial";
+            stockCtx.fillStyle = "#e74c3c";
+            stockCtx.textAlign = "center";
+            stockCtx.fillText("Error loading chart data", stockCtx.canvas.width/2, stockCtx.canvas.height/2);
+        });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,236 @@
+{% extends "base.html" %}
+
+{% block title %}{{ action }} Medicine - Medicine Inventory{% endblock %}
+
+{% block page_title %}{{ action }} Medicine{% endblock %}
+{% block page_subtitle %}
+    {% if action == 'Add' %}
+        Add a new medicine to your inventory
+    {% else %}
+        Update medicine information
+    {% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card data-table">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">
+                    <i class="fas fa-{% if action == 'Add' %}plus-circle{% else %}edit{% endif %} me-2"></i>
+                    {{ action }} Medicine
+                </h5>
+            </div>
+            <div class="card-body">
+                <form method="POST" id="medicineForm">
+                    <div class="row">
+                        <!-- Medicine Name -->
+                        <div class="col-md-6 mb-3">
+                            <label for="name" class="form-label">
+                                <i class="fas fa-pills text-primary me-1"></i>
+                                Medicine Name <span class="text-danger">*</span>
+                            </label>
+                            <input type="text" class="form-control" id="name" name="name" 
+                                   value="{{ form_data.name or '' }}" required>
+                        </div>
+                        
+                        <!-- Brand -->
+                        <div class="col-md-6 mb-3">
+                            <label for="brand" class="form-label">
+                                <i class="fas fa-tag text-primary me-1"></i>
+                                Brand <span class="text-danger">*</span>
+                            </label>
+                            <input type="text" class="form-control" id="brand" name="brand" 
+                                   value="{{ form_data.brand or '' }}" required>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <!-- Category -->
+                        <div class="col-md-6 mb-3">
+                            <label for="category" class="form-label">
+                                <i class="fas fa-list text-primary me-1"></i>
+                                Category <span class="text-danger">*</span>
+                            </label>
+                            <select class="form-select" id="category" name="category" required>
+                                <option value="">Select Category</option>
+                                <option value="Pain Relief" {% if form_data.category == 'Pain Relief' %}selected{% endif %}>Pain Relief</option>
+                                <option value="Antibiotics" {% if form_data.category == 'Antibiotics' %}selected{% endif %}>Antibiotics</option>
+                                <option value="Vitamins" {% if form_data.category == 'Vitamins' %}selected{% endif %}>Vitamins</option>
+                                <option value="Cold & Flu" {% if form_data.category == 'Cold & Flu' %}selected{% endif %}>Cold & Flu</option>
+                                <option value="Digestive Health" {% if form_data.category == 'Digestive Health' %}selected{% endif %}>Digestive Health</option>
+                                <option value="Heart Health" {% if form_data.category == 'Heart Health' %}selected{% endif %}>Heart Health</option>
+                                <option value="Diabetes" {% if form_data.category == 'Diabetes' %}selected{% endif %}>Diabetes</option>
+                                <option value="Supplements" {% if form_data.category == 'Supplements' %}selected{% endif %}>Supplements</option>
+                                <option value="Other" {% if form_data.category == 'Other' %}selected{% endif %}>Other</option>
+                            </select>
+                        </div>
+                        
+                        <!-- Dosage -->
+                        <div class="col-md-6 mb-3">
+                            <label for="dosage" class="form-label">
+                                <i class="fas fa-weight text-primary me-1"></i>
+                                Dosage <span class="text-danger">*</span>
+                            </label>
+                            <input type="text" class="form-control" id="dosage" name="dosage" 
+                                   value="{{ form_data.dosage or '' }}" 
+                                   placeholder="e.g., 500mg, 10ml, 1 tablet" required>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <!-- Unit Price -->
+                        <div class="col-md-6 mb-3">
+                            <label for="unit_price" class="form-label">
+                                <i class="fas fa-dollar-sign text-primary me-1"></i>
+                                Unit Price <span class="text-danger">*</span>
+                            </label>
+                            <div class="input-group">
+                                <span class="input-group-text">$</span>
+                                <input type="number" class="form-control" id="unit_price" name="unit_price" 
+                                       value="{{ form_data.unit_price or '' }}" 
+                                       step="0.01" min="0" required>
+                            </div>
+                        </div>
+                        
+                        <!-- Quantity in Stock -->
+                        <div class="col-md-6 mb-3">
+                            <label for="quantity_in_stock" class="form-label">
+                                <i class="fas fa-boxes text-primary me-1"></i>
+                                Quantity in Stock <span class="text-danger">*</span>
+                            </label>
+                            <input type="number" class="form-control" id="quantity_in_stock" name="quantity_in_stock" 
+                                   value="{{ form_data.quantity_in_stock or '' }}" 
+                                   min="0" required>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <!-- Expiry Date -->
+                        <div class="col-md-6 mb-3">
+                            <label for="expiry_date" class="form-label">
+                                <i class="fas fa-calendar text-primary me-1"></i>
+                                Expiry Date <span class="text-danger">*</span>
+                            </label>
+                            <input type="date" class="form-control" id="expiry_date" name="expiry_date" 
+                                   value="{{ form_data.expiry_date or '' }}" required>
+                        </div>
+                        
+                        <!-- Supplier -->
+                        <div class="col-md-6 mb-3">
+                            <label for="supplier" class="form-label">
+                                <i class="fas fa-truck text-primary me-1"></i>
+                                Supplier <span class="text-danger">*</span>
+                            </label>
+                            <input type="text" class="form-control" id="supplier" name="supplier" 
+                                   value="{{ form_data.supplier or '' }}" required>
+                        </div>
+                    </div>
+                    
+                    <!-- Batch Number -->
+                    <div class="mb-4">
+                        <label for="batch_number" class="form-label">
+                            <i class="fas fa-barcode text-primary me-1"></i>
+                            Batch Number <span class="text-danger">*</span>
+                        </label>
+                        <input type="text" class="form-control" id="batch_number" name="batch_number" 
+                               value="{{ form_data.batch_number or '' }}" required>
+                    </div>
+                    
+                    <!-- Form Actions -->
+                    <div class="d-flex gap-3 justify-content-end">
+                        <a href="{{ url_for('medicines_list') }}" class="btn btn-secondary">
+                            <i class="fas fa-times"></i> Cancel
+                        </a>
+                        <button type="submit" class="btn btn-success">
+                            <i class="fas fa-save"></i> 
+                            {% if action == 'Add' %}Add Medicine{% else %}Update Medicine{% endif %}
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        
+        <!-- Form Help -->
+        <div class="card mt-3">
+            <div class="card-body">
+                <h6 class="card-title">
+                    <i class="fas fa-info-circle text-info"></i> Form Help
+                </h6>
+                <div class="row">
+                    <div class="col-md-6">
+                        <ul class="small text-muted mb-0">
+                            <li><strong>Medicine Name:</strong> Generic or brand name</li>
+                            <li><strong>Brand:</strong> Manufacturer or brand name</li>
+                            <li><strong>Category:</strong> Medicine classification</li>
+                            <li><strong>Dosage:</strong> Strength per unit (e.g., 500mg)</li>
+                        </ul>
+                    </div>
+                    <div class="col-md-6">
+                        <ul class="small text-muted mb-0">
+                            <li><strong>Unit Price:</strong> Price per single unit</li>
+                            <li><strong>Quantity:</strong> Current stock amount</li>
+                            <li><strong>Expiry Date:</strong> When medicine expires</li>
+                            <li><strong>Batch Number:</strong> Manufacturing batch ID</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Set minimum date for expiry to today
+    const expiryInput = document.getElementById('expiry_date');
+    const today = new Date().toISOString().split('T')[0];
+    expiryInput.min = today;
+    
+    // Form validation
+    const form = document.getElementById('medicineForm');
+    form.addEventListener('submit', function(e) {
+        const expiryDate = new Date(expiryInput.value);
+        const currentDate = new Date();
+        
+        if (expiryDate <= currentDate) {
+            if (!confirm('The expiry date is today or in the past. Are you sure you want to continue?')) {
+                e.preventDefault();
+                return false;
+            }
+        }
+        
+        // Check for reasonable price
+        const price = parseFloat(document.getElementById('unit_price').value);
+        if (price > 1000) {
+            if (!confirm('The unit price seems high ($' + price + '). Are you sure this is correct?')) {
+                e.preventDefault();
+                return false;
+            }
+        }
+    });
+    
+    // Auto-generate batch number if empty (for new medicines)
+    const isAddAction = '{{ action }}' === 'Add';
+    if (isAddAction) {
+        const batchInput = document.getElementById('batch_number');
+        if (!batchInput.value) {
+            const nameInput = document.getElementById('name');
+            nameInput.addEventListener('blur', function() {
+                if (this.value && !batchInput.value) {
+                    const prefix = this.value.substring(0, 3).toUpperCase();
+                    const year = new Date().getFullYear();
+                    const random = Math.floor(Math.random() * 1000).toString().padStart(3, '0');
+                    batchInput.value = prefix + year + random;
+                }
+            });
+        }
+    }
+    
+    // Focus first input
+    document.getElementById('name').focus();
+});
+</script>
+{% endblock %}

@@ -1,0 +1,270 @@
+{% extends "base.html" %}
+
+{% block title %}Medicines - Medicine Inventory{% endblock %}
+
+{% block page_title %}All Medicines{% endblock %}
+{% block page_subtitle %}Manage your complete medicine inventory{% endblock %}
+
+{% block content %}
+<!-- Search and Actions -->
+<div class="row mb-4">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-body">
+                <form method="GET" action="{{ url_for('medicines_list') }}" class="d-flex">
+                    <div class="input-group">
+                        <span class="input-group-text">
+                            <i class="fas fa-search"></i>
+                        </span>
+                        <input type="text" class="form-control" name="search" 
+                               placeholder="Search by name, brand, or category..." 
+                               value="{{ search }}" autocomplete="off">
+                        <button class="btn btn-primary" type="submit">
+                            <i class="fas fa-search"></i> Search
+                        </button>
+                        {% if search %}
+                        <a href="{{ url_for('medicines_list') }}" class="btn btn-outline-secondary">
+                            <i class="fas fa-times"></i> Clear
+                        </a>
+                        {% endif %}
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="d-flex gap-2">
+            <a href="{{ url_for('add_medicine') }}" class="btn btn-success flex-fill">
+                <i class="fas fa-plus-circle"></i> Add Medicine
+            </a>
+            <a href="{{ url_for('reports') }}" class="btn btn-info flex-fill">
+                <i class="fas fa-chart-bar"></i> Reports
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Results Summary -->
+{% if search %}
+<div class="alert alert-info">
+    <i class="fas fa-info-circle"></i> Found <strong>{{ medicines|length }}</strong> medicine(s) matching "<strong>{{ search }}</strong>"
+</div>
+{% endif %}
+
+<!-- Medicines Table -->
+<div class="card data-table">
+    <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+        <h5 class="mb-0">
+            <i class="fas fa-capsules me-2"></i>
+            {% if search %}Search Results{% else %}All Medicines{% endif %}
+        </h5>
+        <span class="badge bg-light text-dark">{{ medicines|length }} medicines</span>
+    </div>
+    
+    {% if medicines %}
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Brand</th>
+                    <th>Category</th>
+                    <th>Stock</th>
+                    <th>Price</th>
+                    <th>Expiry</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for medicine in medicines %}
+                <tr>
+                    <td>
+                        <div>
+                            <strong>{{ medicine.name }}</strong>
+                            <br><small class="text-muted">{{ medicine.dosage }}</small>
+                        </div>
+                    </td>
+                    <td>{{ medicine.brand }}</td>
+                    <td>
+                        <span class="badge bg-secondary">{{ medicine.category }}</span>
+                    </td>
+                    <td>
+                        <div class="d-flex align-items-center">
+                            <span class="me-2">{{ medicine.quantity_in_stock }}</span>
+                            <button class="btn btn-sm btn-outline-primary" 
+                                    data-medicine-id="{{ medicine.id }}" 
+                                    data-current-stock="{{ medicine.quantity_in_stock }}"
+                                    onclick="updateStock(this)" 
+                                    title="Update Stock">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                        </div>
+                    </td>
+                    <td>{{ medicine.unit_price | currency }}</td>
+                    <td>{{ medicine.expiry_date }}</td>
+                    <td>
+                        {% if medicine.expiry_status == 'EXPIRED' %}
+                            <span class="badge badge-danger">Expired</span>
+                        {% elif medicine.expiry_status == 'EXPIRES_SOON' %}
+                            <span class="badge badge-warning">Expires Soon</span>
+                        {% else %}
+                            <span class="badge badge-success">Valid</span>
+                        {% endif %}
+                        
+                        {% if medicine.stock_status == 'OUT_OF_STOCK' %}
+                            <span class="badge badge-danger">Out of Stock</span>
+                        {% elif medicine.stock_status == 'LOW_STOCK' %}
+                            <span class="badge badge-warning">Low Stock</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <div class="btn-group" role="group">
+                            <a href="{{ url_for('edit_medicine', medicine_id=medicine.id) }}" 
+                               class="btn btn-sm btn-primary" title="Edit">
+                                <i class="fas fa-edit"></i>
+                            </a>
+                            <button class="btn btn-sm btn-danger" 
+                                    data-medicine-id="{{ medicine.id }}" 
+                                    data-medicine-name="{{ medicine.name }}"
+                                    onclick="confirmDelete(this)" 
+                                    title="Delete">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="card-body text-center py-5">
+        <i class="fas fa-capsules fa-4x text-muted mb-3"></i>
+        <h4 class="text-muted">No medicines found</h4>
+        {% if search %}
+        <p class="text-muted">No medicines match your search criteria.</p>
+        <a href="{{ url_for('medicines_list') }}" class="btn btn-primary">View All Medicines</a>
+        {% else %}
+        <p class="text-muted">Start by adding your first medicine to the inventory.</p>
+        <a href="{{ url_for('add_medicine') }}" class="btn btn-success">
+            <i class="fas fa-plus-circle"></i> Add Medicine
+        </a>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div class="modal fade" id="deleteModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Confirm Delete</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>Are you sure you want to delete <strong id="deleteMedicineName"></strong>?</p>
+                <p class="text-danger"><small>This action cannot be undone.</small></p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <form id="deleteForm" method="POST" style="display: inline;">
+                    <button type="submit" class="btn btn-danger">
+                        <i class="fas fa-trash"></i> Delete
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Stock Update Modal -->
+<div class="modal fade" id="stockModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Update Stock</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="stockForm">
+                    <div class="mb-3">
+                        <label for="newQuantity" class="form-label">New Quantity</label>
+                        <input type="number" class="form-control" id="newQuantity" min="0" required>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="submitStockUpdate()">
+                    <i class="fas fa-save"></i> Update Stock
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let currentMedicineId = null;
+
+function confirmDelete(buttonElement) {
+    const medicineId = buttonElement.getAttribute('data-medicine-id');
+    const medicineName = buttonElement.getAttribute('data-medicine-name');
+    
+    document.getElementById('deleteMedicineName').textContent = medicineName;
+    document.getElementById('deleteForm').action = '/medicine/delete/' + medicineId;
+    new bootstrap.Modal(document.getElementById('deleteModal')).show();
+}
+
+function updateStock(buttonElement) {
+    currentMedicineId = buttonElement.getAttribute('data-medicine-id');
+    const currentStock = buttonElement.getAttribute('data-current-stock');
+    
+    document.getElementById('newQuantity').value = parseInt(currentStock);
+    new bootstrap.Modal(document.getElementById('stockModal')).show();
+}
+
+function submitStockUpdate() {
+    const newQuantity = document.getElementById('newQuantity').value;
+    
+    if (newQuantity === '' || newQuantity < 0) {
+        alert('Please enter a valid quantity');
+        return;
+    }
+    
+    const formData = new FormData();
+    formData.append('quantity', newQuantity);
+    
+    fetch('/medicine/stock/' + currentMedicineId, {
+        method: 'POST',
+        body: formData
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            // Update the display
+            location.reload();
+        } else {
+            alert('Error: ' + data.message);
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('An error occurred while updating stock');
+    });
+    
+    bootstrap.Modal.getInstance(document.getElementById('stockModal')).hide();
+}
+
+// Auto-focus search input
+document.addEventListener('DOMContentLoaded', function() {
+    const searchInput = document.querySelector('input[name="search"]');
+    if (searchInput && !searchInput.value) {
+        searchInput.focus();
+    }
+});
+</script>
+{% endblock %}
